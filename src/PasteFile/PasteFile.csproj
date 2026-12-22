@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- paste-file: makes Paste in Explorer and on the desktop work for a copied picture, as a new file. Windows only, a
+       tray icon and a small window in WPF with Windows' own Fluent theme, so the program itself is small: everything it
+       draws with is in the .NET Desktop Runtime. Published as one file for x64 PCs that runs on the .NET 10 Desktop
+       Runtime installed on the PC: build.ps1 and .github/workflows/release.yml make it. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <UseWPF>true</UseWPF>
+    <!-- For the tray icon (NotifyIcon); in the Desktop Runtime. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>paste-file</AssemblyName>
+    <RootNamespace>Strongthium.PasteFile.App</RootNamespace>
+    <ApplicationIcon>Assets\paste-file.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Program.Main starts the App: it reads the command line first. -->
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <!-- WPF0001: the Fluent theme is experimental in .NET 10. WFO0003: WinForms would rather set DPI in code; this is a
+         WPF program, which takes it from the manifest. -->
+    <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <!-- The runtime isn't inside it: the .NET 10 Desktop Runtime (or a later one) on the PC runs it. -->
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <!-- A release is the one program: no debug symbols beside it. -->
+  <Target Name="LeaveOut" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- WinForms is only for the tray icon: its names would clash with WPF's everywhere. WPF leaves System.IO out of the
+       implicit usings (it has a Path of its own, in Shapes). -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\paste-file.png" />
+    <Resource Include="Assets\paste-file.ico" />
+    <Resource Include="Assets\strongthium-banner.jpg" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PasteFile.Core\PasteFile.Core.csproj" />
+  </ItemGroup>
+</Project>

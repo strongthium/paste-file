@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Everything of paste-file that isn't its window: which of the clipboard's formats make a file, the file's bytes and
+       name, the object put on the clipboard for Explorer, and Explorer's own windows. Kept apart from the UI so that
+       tests/ can run it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>Strongthium.PasteFile</RootNamespace>
+    <!-- For WPF's image encoders, which are Windows' own (WIC). -->
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+    <InternalsVisibleTo Include="PasteFile.Tests" />
+  </ItemGroup>
+</Project>

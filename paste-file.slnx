@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PasteFile.Core/PasteFile.Core.csproj" />
+    <Project Path="src/PasteFile/PasteFile.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PasteFile.Tests/PasteFile.Tests.csproj" />
+  </Folder>
+</Solution>
