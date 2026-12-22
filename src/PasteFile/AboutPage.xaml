@@ -31,7 +31,7 @@
               <TextBlock Text="Strongthium Paste File" Style="{StaticResource Heading}" />
               <TextBlock x:Name="VersionText" Style="{StaticResource Muted}" />
               <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"
-                         Text="Makes Paste in Explorer and on the desktop save a copied picture as a file. Free and open source, under the MIT license. Copyright (c) 2026 Strongthium." />
+                         Text="Makes Paste in Explorer and on the desktop save copied pictures, cells and text as files. Free and open source, under the MIT license. Copyright (c) 2026 Strongthium." />
             </StackPanel>
           </DockPanel>
 

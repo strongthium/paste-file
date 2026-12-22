@@ -35,6 +35,25 @@ public sealed class PasteTests : IDisposable
     }
 
     [Fact]
+    public void ASavedFileIsCopiedAndStaysWhereItWas()
+    {
+        // As it's offered where an administrator's permission is needed; the asking is Windows' own.
+        ClipFormat[] formats = [Clips.Named("PNG", Clips.Png)];
+        var content = ClipFile.From(formats)!;
+        var saved = SavedFile.TryCreate(content, "clip.png", [folder])!;
+        try
+        {
+            Assert.Equal(1, Paste(new ClipData(formats, content, () => "wrong.png", () => saved.FullPath), "clip.png"));
+            Assert.Equal(Clips.Png, File.ReadAllBytes(Path.Combine(folder, "clip.png")));
+            Assert.Single(Directory.GetFiles(folder));
+            Assert.True(File.Exists(saved.FullPath));
+        }
+        finally
+        {
+            saved.Delete();
+        }
+    }
+    [Fact]
     public void WithoutTheFileAFolderRefusesIt()
     {
         // As the clipboard is without this program.

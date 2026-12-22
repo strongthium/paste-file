@@ -20,7 +20,7 @@ public sealed partial class MainWindow : Window
         OnBox.IsChecked = App.Current.On;
         var last = App.Current.LastPasted;
         LastName.Text = last is null ? "Nothing pasted yet" : $"Pasted {Path.GetFileName(last)}";
-        LastFolder.Text = last is null ? "Copy a picture, then right-click in a folder and choose Paste." : $"in {Path.GetDirectoryName(last)}";
+        LastFolder.Text = last is null ? "Copy something, then right-click in a folder and choose Paste." : $"in {Path.GetDirectoryName(last)}";
         ShowButton.Visibility = last is null ? Visibility.Collapsed : Visibility.Visible;
     }
 

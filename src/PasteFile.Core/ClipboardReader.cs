@@ -7,11 +7,13 @@ namespace Strongthium.PasteFile;
 internal static class ClipboardReader
 {
     private const long Most = 1L << 30;
+    // A program makes most formats only when they're asked for. These come first; the rest only while it's quick.
+    private const int EnoughMilliseconds = 700;
 
     /// <summary>
     /// Every format on the clipboard, copied, if it makes a file; null if it makes none. Names are looked at first, so
-    /// that text, files and everything else this program has nothing to do with is never read. Returns false if another
-    /// program has the clipboard open: it's worth another try in a moment.
+    /// that files, text marked as private and everything else this program has nothing to do with is never read. Returns
+    /// false if another program has the clipboard open: it's worth another try in a moment.
     /// </summary>
     public static bool TryRead(nint window, out List<ClipFormat>? formats)
     {
@@ -23,30 +25,33 @@ internal static class ClipboardReader
             for (var id = Native.EnumClipboardFormats(0); id != 0; id = Native.EnumClipboardFormats(id)) names.Add((id, NameOf(id)));
             if (names.Any(format => ClipFile.IsFiles(format.Id, format.Name)) || !names.Any(format => ClipFile.Makes(format.Id, format.Name))) return true;
 
-            var read = new List<ClipFormat>();
-            // Text decides whether it's a picture at all, so it's read before anything big.
-            if (names.Any(format => format.Id == ClipFormat.UnicodeText) && Read(ClipFormat.UnicodeText) is { } text)
-            {
-                var onlyText = new ClipFormat(ClipFormat.UnicodeText, "", text);
-                if (!ClipFile.IsOnlyAnAddress(text)) return true;
-                read.Add(onlyText);
-            }
+            var hasText = names.Any(format => format.Id == ClipFormat.UnicodeText);
+            if (hasText && names.Any(format => ClipFile.IsPrivate(format.Name) || format.Name == "CanIncludeInClipboardHistory" && IsZero(format.Id))) return true;
+
+            // Excel takes seconds to make RTF of its cells, and has better.
+            var cells = names.Any(format => ClipFile.IsCells(format.Id, format.Name));
             var bitmap = false;
-            long total = 0;
-            foreach (var (id, name) in names)
+            var wanted = names.Where(format => Copies(format.Id, format.Name) && !(cells && format.Name == "Rich Text Format")).Where(format =>
             {
-                if (!Copies(id, name)) continue;
                 // Windows makes each kind of bitmap from the other: the first is the one that was copied.
-                if (id is ClipFormat.Dib or ClipFormat.DibV5)
-                {
-                    if (bitmap) continue;
-                    bitmap = true;
-                }
+                if (format.Id is not (ClipFormat.Dib or ClipFormat.DibV5)) return true;
+                var first = !bitmap;
+                bitmap = true;
+                return first;
+            }).ToList();
+
+            var read = new Dictionary<uint, ClipFormat>();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            long total = 0;
+            // What the file may be made from, then what is only there for other programs.
+            foreach (var (id, name) in wanted.OrderBy(format => IsNeeded(format.Id, format.Name, hasText) ? 0 : 1))
+            {
+                if (hasText && clock.ElapsedMilliseconds > EnoughMilliseconds && !IsNeeded(id, name, hasText)) break;
                 if (Read(id) is not { } bytes) continue;
                 if ((total += bytes.Length) > Most) return true;
-                read.Add(new ClipFormat(id, name, bytes));
+                read[id] = new ClipFormat(id, name, bytes);
             }
-            formats = read;
+            formats = [.. wanted.Where(format => read.ContainsKey(format.Id)).Select(format => read[format.Id])];
             return true;
         }
         finally
@@ -59,10 +64,16 @@ internal static class ClipboardReader
     /// notes to itself about the program that copied.</summary>
     private static bool Copies(uint id, string name) => id switch
     {
-        ClipFormat.Dib or ClipFormat.DibV5 or ClipFormat.Tiff or ClipFormat.Riff or ClipFormat.Wave or ClipFormat.EnhancedMetafile => true,
+        ClipFormat.UnicodeText or ClipFormat.Sylk or ClipFormat.Dif or ClipFormat.Dib or ClipFormat.DibV5 or ClipFormat.Tiff or ClipFormat.Riff
+            or ClipFormat.Wave or ClipFormat.EnhancedMetafile => true,
         < 0xC000 => false,
-        _ => name is not ("DataObject" or "Ole Private Data" or "OlePrivateData" or "Embed Source" or "Object Descriptor" or "Link Source" or "Link Source Descriptor" or "ObjectLink" or "OwnerLink" or "Native"),
+        _ => name is not ("DataObject" or "Ole Private Data" or "OlePrivateData" or "Embed Source" or "Link Source" or "Link Source Descriptor" or "ObjectLink" or "OwnerLink" or "Native"),
     };
+
+    private static bool IsNeeded(uint id, string name, bool hasText) =>
+        !hasText || id == ClipFormat.UnicodeText || name is "Biff12" or "Biff8" or "Rich Text Format" or "HTML Format" || ClipFile.IsDescription(name);
+
+    private static bool IsZero(uint id) => Read(id) is { } value && value.All(part => part == 0);
 
     private static string NameOf(uint id)
     {

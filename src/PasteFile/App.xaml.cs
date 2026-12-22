@@ -97,7 +97,7 @@ public sealed partial class App : Application
     {
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open", null, (_, _) => ShowMainWindow());
-        onItem = new Forms.ToolStripMenuItem("Paste pictures as files", null, (_, _) => On = !On) { Checked = true };
+        onItem = new Forms.ToolStripMenuItem("Paste copied content as files", null, (_, _) => On = !On) { Checked = true };
         menu.Items.Add(onItem);
         menu.Items.Add("About", null, (_, _) => ShowAbout());
         menu.Items.Add(new Forms.ToolStripSeparator());

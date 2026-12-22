@@ -13,7 +13,7 @@ copy at a time.
 
 | | |
 |---|---|
-| **Paste pictures as files** | On or off. Off, the clipboard is left exactly as other programs make it, and Paste is grey again. It's on each time the program starts |
+| **Paste copied content as files** | On or off. Off, the clipboard is left exactly as other programs make it, and Paste is grey again. It's on each time the program starts |
 | **Start with Windows** | Starts it in the tray, without the window, when you sign in. If the program is moved, run it once from its new place and that's the one that starts |
 | *Pasted clip1.png* | The last file pasted since the program started, with its folder. Before there's one, *Nothing pasted yet* |
 | **Show in folder** | Opens the folder with the file selected. If the file has been renamed, just the folder |
@@ -28,9 +28,9 @@ Click it to open the window. Right-click it for its menu:
 | | |
 |---|---|
 | **Open** | the window |
-| **Paste pictures as files** | on or off, the same as in the window. Off, the icon's tip says *paste-file (off)* |
+| **Paste copied content as files** | on or off, the same as in the window. Off, the icon's tip says *paste-file (off)* |
 | **About** | [About and updates](about.md) |
-| **Quit** | stops it. The picture on the clipboard stays, as it was copied |
+| **Quit** | stops it. What's on the clipboard stays, as it was copied |
 
 ← [Pasting](pasting.md) · [Contents](README.md) · [About and updates](about.md) →
 

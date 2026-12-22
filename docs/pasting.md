@@ -6,19 +6,37 @@
 
 # Pasting
 
-With `paste-file` running, a picture on the clipboard can be pasted into a folder.
+With `paste-file` running, a picture, cells or text on the clipboard can be pasted into a folder.
 
 ## How to
 
-1. Copy a picture: **Copy image** in a browser, Print Screen, the Snipping Tool, or Copy in an image editor.
+1. Copy something: **Copy image** in a browser, Print Screen, the Snipping Tool, or Copy in any program.
 2. Go to a folder in Explorer, or to the desktop.
-3. Right-click and choose **Paste**, or press Ctrl+V, or press Paste on Explorer's toolbar.
+3. Right-click and choose **Paste**, or press Ctrl+V. For a picture, Paste on Explorer's toolbar
+   works too; for text and cells it stays grey until you right-click or press Ctrl.
 4. The new file is there with its name selected. Type another and press Enter, or press Esc to keep the one it has.
 
 Pasting again makes another file. Ctrl+Z undoes a paste, as with any file.
 
 Right-clicking a folder and choosing **Paste** puts the file inside that folder. It isn't shown there, so there's
 nothing to rename.
+
+## Folders that need permission
+
+Some folders only take new files from an administrator: `C:\` itself, `C:\Windows`, `C:\Program Files`. Pasting there,
+Windows says that you'll need to provide administrator permission, as it does when you copy any file there:
+
+1. Press **Continue**, and answer Windows' question if it asks one.
+2. The file is there with its name selected, as in any folder. Windows may ask again when you change the name, because
+   that needs permission too. Esc keeps the name it has.
+
+**Skip** or **Cancel** makes no file, and the picture is still on the clipboard.
+
+`paste-file` never runs as administrator: the permission is given to Explorer, for that one copy. Explorer needs a real
+file to copy, so one is saved in `%TEMP%\paste-file` and deleted once it's copied, or after ten minutes if it isn't.
+
+If the folder shown takes new files but one inside it doesn't, right-clicking that one and choosing **Paste** says that
+access is denied. Open it first, and paste there.
 
 ## What the file is
 
@@ -29,10 +47,18 @@ nothing to rename.
 | A plain bitmap: Print Screen, and most editors | `.png`. A bitmap on the clipboard isn't in any file's format, and PNG keeps every pixel |
 | An enhanced metafile: a drawing | `.emf` |
 | A sound | `.wav` |
+| MP3, FLAC, Ogg, M4A, MP4, WebM, MOV or MKV | the same, byte for byte. Few programs copy these: most copy a link, or the file, which Explorer pastes itself |
+| Cells from Excel | `.xlsb`: the workbook that Excel makes of the cells, with their formats. Without one, `.xls` |
+| Cells from another spreadsheet | `.csv`, with the list separator of your Windows settings |
+| Text from a word processor | `.rtf`, with its fonts and pictures |
+| Part of a web page | `.html`: the part you selected. Its pictures stay on the web and are shown from there |
+| An SVG drawing copied as text | `.svg` |
+| Any other text, code from an editor too | `.txt`, in UTF-8 |
 
 The extension comes from the content itself, not from what the program that copied it called it. With several of these
 on the clipboard, the first that is a file already is used, in the order the program put them; then a bitmap; then a
-metafile.
+metafile. Where there's text, the text decides, whatever pictures of itself come with it, unless it's only the
+picture's web address.
 
 Browsers copy a picture as a PNG whatever it was on the page. To have the original JPEG, use **Save image as…**.
 
@@ -49,14 +75,21 @@ could be going to either.
 | | |
 |---|---|
 | Files copied in Explorer | pasted by Explorer, as ever |
-| Text | Paste stays grey |
-| Text with a picture of itself, like cells of a spreadsheet | it's text, so Paste stays grey. A picture whose only text is its web address is still a picture |
+| Anything marked as private, as password managers mark what they copy | it isn't read, and Paste stays grey |
 | Anything else | Paste stays grey |
 
 ## In other programs
 
 The file is offered only while Explorer or the desktop is in front. In any other program the clipboard holds the picture
-as it was copied, and pastes as a picture. In Open and Save windows, Paste isn't helped.
+as it was copied, and pastes as a picture.
+
+Text and cells aren't touched until the right button, Ctrl, the menu key or F10 goes down in a folder. From then on the
+copy is `paste-file`'s: it still pastes everywhere, but Excel no longer sees it as its own, and may paste values
+rather than formulas. If that matters, copy the cells again.
+
+While you type a file's name, or in Explorer's address bar, Ctrl+V pastes text as text.
+
+In Open and Save windows, Paste isn't helped.
 
 [Contents](README.md) · [The window and the tray](window.md) →
 

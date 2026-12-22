@@ -13,7 +13,7 @@ Every window of `paste-file`, what it pastes, and what each file is called.
 ```
 1. Download paste-file.exe from the latest release (it needs the .NET 10 Desktop Runtime or a later one).
 2. Run it, and tick Start with Windows.
-3. Copy a picture, right-click in a folder, choose Paste, and type a name.
+3. Copy a picture, cells or text, right-click in a folder, choose Paste, and type a name.
 ```
 
 ## Using it

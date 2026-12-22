@@ -6,8 +6,8 @@ namespace Strongthium.PasteFile;
 
 /// <summary>
 /// The file that the clipboard's content makes: its extension and its bytes. Content that is already a file's (a PNG, a
-/// JPEG, a GIF, an SVG, a WAV...) is written as it is, byte for byte. A plain bitmap, which has no file format of its
-/// own on the clipboard, becomes a PNG, which loses nothing.
+/// JPEG, a GIF, an SVG, a WAV, a workbook...) is written as it is, byte for byte. A plain bitmap, which has no file format
+/// of its own on the clipboard, becomes a PNG, which loses nothing. Text becomes the file that keeps most of it.
 /// </summary>
 public sealed class ClipFile
 {
@@ -35,8 +35,25 @@ public sealed class ClipFile
     {
         "PNG", "image/png", "JFIF", "JPG", "JPEG", "image/jpeg", "image/jpg", "GIF", "image/gif", "image/webp", "WebP",
         "image/avif", "image/heic", "image/bmp", "image/tiff", "TIFF", "image/svg+xml", "Portable Document Format",
-        "application/pdf",
+        "application/pdf", "MP3", "MP4", "FLAC", "OGG", "WebM",
     };
+
+    private static bool HoldsAFile(string name) => FileFormats.Contains(name)
+        || name.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("audio/", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("video/", StringComparison.OrdinalIgnoreCase);
+
+    private const string Workbook = "Biff12", OldWorkbook = "Biff8", RichText = "Rich Text Format", Html = "HTML Format";
+
+    /// <summary>Whether a format is one that spreadsheets put beside their cells.</summary>
+    public static bool IsCells(uint id, string name) =>
+        id is ClipFormat.Sylk or ClipFormat.Dif || name is Workbook or OldWorkbook or "Biff5" or "XML Spreadsheet" or "Csv";
+
+    /// <summary>Whether a format describes a copied part of a document: "Object Descriptor", or LibreOffice's own of it.</summary>
+    public static bool IsDescription(string name) => name.Contains("Object Descriptor", StringComparison.Ordinal);
+
+    /// <summary>Whether a program asks others to leave its copy alone, as password managers do.</summary>
+    public static bool IsPrivate(string name) => name is "ExcludeClipboardContentFromMonitorProcessing" or "Clipboard Viewer Ignore";
 
     /// <summary>The names that say the clipboard already holds files, which Explorer pastes without help.</summary>
     private static readonly HashSet<string> AlreadyFiles = new(StringComparer.OrdinalIgnoreCase)
@@ -47,25 +64,56 @@ public sealed class ClipFile
     /// <summary>Whether a format could make a file, before any content is read.</summary>
     public static bool Makes(uint id, string name) =>
         id is ClipFormat.Dib or ClipFormat.DibV5 or ClipFormat.Tiff or ClipFormat.Riff or ClipFormat.Wave or ClipFormat.EnhancedMetafile
-        || FileFormats.Contains(name);
+        || id == ClipFormat.UnicodeText || HoldsAFile(name);
 
     /// <summary>Whether a format says that the clipboard holds files already.</summary>
     public static bool IsFiles(uint id, string name) => id == ClipFormat.Files || AlreadyFiles.Contains(name);
 
     /// <summary>
+    /// Whether the program that copied this may still have a use for its own copy: Excel's cells go back into Excel with
+    /// their formulas only while they're its own. Such a copy is replaced only when it's about to be pasted as a file.
+    /// </summary>
+    public bool IsText { get; private init; }
+
+    /// <summary>
     /// The file the clipboard's formats make, or null if they make none. A copy with text in it (a paragraph, cells of
-    /// a spreadsheet) is text, whatever pictures of itself come with it, and is left alone; a picture copied in a
-    /// browser with only its address as text is still a picture.
+    /// a spreadsheet) is text, whatever pictures of itself come with it; a picture copied in a browser with only its
+    /// address as text is still a picture.
     /// </summary>
     public static ClipFile? From(IReadOnlyList<ClipFormat> formats)
     {
         if (formats.Any(format => IsFiles(format.Id, format.Name))) return null;
-        if (formats.FirstOrDefault(format => format.Id == ClipFormat.UnicodeText) is { } text && !IsOnlyAnAddress(text.Bytes)) return null;
+        var text = formats.FirstOrDefault(format => format.Id == ClipFormat.UnicodeText);
+        if (text is null || IsOnlyAnAddress(text.Bytes)) return FromPicture(formats) ?? (text is null ? null : FromText(formats, ClipText.Of(text.Bytes)));
+        return FromText(formats, ClipText.Of(text.Bytes));
+    }
 
+    private static ClipFile? FromText(IReadOnlyList<ClipFormat> formats, string text)
+    {
+        byte[]? Named(string name) => formats.FirstOrDefault(format => format.Name == name)?.Bytes;
+        ClipFile Text(string extension, string kind, Func<byte[]> make) => new(extension, kind, make) { IsText = true };
+
+        if (Named(Workbook) is { } workbook && workbook.AsSpan().StartsWith("PK\x3\x4"u8)) return Text(".xlsb", "Excel workbook", () => workbook);
+        if (Named(OldWorkbook) is { } old && old.AsSpan().StartsWith((ReadOnlySpan<byte>)[0xD0, 0xCF, 0x11, 0xE0])) return Text(".xls", "Excel workbook", () => old);
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var html = Named(Html);
+        if (formats.Any(format => IsCells(format.Id, format.Name)) || html is not null && ClipText.IsSheet(html)) return Text(".csv", "CSV table", () => ClipText.Csv(text));
+        // Word processors describe what they copied as a document. Code editors copy coloured text as RTF without that.
+        if (formats.Any(format => IsDescription(format.Name))
+            && Named(RichText) is { } rich && rich.AsSpan().StartsWith(@"{\rtf"u8)) return Text(".rtf", "RTF document", () => ClipText.UntilZero(rich));
+        if (html is not null && ClipText.Page(html) is { } page) return Text(".html", "web page", () => page);
+        var trimmed = text.AsSpan().Trim();
+        if (trimmed.StartsWith("<svg", StringComparison.OrdinalIgnoreCase) && trimmed.EndsWith("</svg>", StringComparison.OrdinalIgnoreCase))
+            return Text(".svg", "SVG drawing", () => ClipText.Plain(text));
+        return Text(".txt", "text", () => ClipText.Plain(text));
+    }
+
+    private static ClipFile? FromPicture(IReadOnlyList<ClipFormat> formats)
+    {
         // The first file, in the order the program that copied it put them: its best one comes first.
         foreach (var format in formats)
         {
-            if (!FileFormats.Contains(format.Name) && format.Id is not (ClipFormat.Tiff or ClipFormat.Riff or ClipFormat.Wave)) continue;
+            if (!HoldsAFile(format.Name) && format.Id is not (ClipFormat.Tiff or ClipFormat.Riff or ClipFormat.Wave)) continue;
             if (Recognize(format.Bytes) is { } known) return new ClipFile(known.Extension, known.Kind, () => format.Bytes);
         }
         foreach (var format in formats)
@@ -96,6 +144,18 @@ public sealed class ClipFile
             if (bytes[8..].StartsWith("avif"u8)) return (".avif", "AVIF image");
             if (bytes[8..].StartsWith("heic"u8) || bytes[8..].StartsWith("mif1"u8)) return (".heic", "HEIC image");
         }
+        if (bytes.Length >= 12 && bytes[4..].StartsWith("ftyp"u8))
+        {
+            if (bytes[8..].StartsWith("M4A"u8)) return (".m4a", "M4A sound");
+            if (bytes[8..].StartsWith("qt  "u8)) return (".mov", "QuickTime video");
+            return (".mp4", "MP4 video");
+        }
+        if (bytes.StartsWith("fLaC"u8)) return (".flac", "FLAC sound");
+        if (bytes.StartsWith("OggS"u8)) return (".ogg", "Ogg sound");
+        if (bytes.StartsWith("MThd"u8)) return (".mid", "MIDI music");
+        if (bytes.StartsWith("ID3"u8) || bytes.Length > 4 && bytes[0] == 0xFF && (bytes[1] & 0xE6) == 0xE2) return (".mp3", "MP3 sound");
+        if (bytes.StartsWith((ReadOnlySpan<byte>)[0x1A, 0x45, 0xDF, 0xA3]))
+            return bytes[..Math.Min(bytes.Length, 64)].IndexOf("webm"u8) >= 0 ? (".webm", "WebM video") : (".mkv", "Matroska video");
         var start = bytes[..Math.Min(bytes.Length, 4096)];
         if (start.IndexOf("<svg"u8) >= 0 || start.IndexOf(Encoding.Unicode.GetBytes("<svg")) >= 0) return (".svg", "SVG drawing");
         return null;
@@ -103,10 +163,7 @@ public sealed class ClipFile
 
     internal static bool IsOnlyAnAddress(byte[] utf16)
     {
-        var text = Encoding.Unicode.GetString(utf16);
-        var end = text.IndexOf('\0');
-        if (end >= 0) text = text[..end];
-        text = text.Trim();
+        var text = ClipText.Of(utf16).Trim();
         return text.Length == 0 || (!text.Any(char.IsWhiteSpace) && Uri.TryCreate(text, UriKind.Absolute, out var address)
             && (address.Scheme is "http" or "https" or "data" or "blob"));
     }

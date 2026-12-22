@@ -8,7 +8,7 @@ namespace Strongthium.PasteFile;
 internal static class Native
 {
     public const int WmClipboardUpdate = 0x031D;
-    public const uint EventForeground = 3;
+    public const uint EventForeground = 3, EventNameChange = 0x800C;
     public const int GmemMoveable = 2;
 
     public delegate void WinEventProc(nint hook, uint @event, nint window, int objectId, int childId, uint thread, uint time);
@@ -29,12 +29,17 @@ internal static class Native
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern nint FindWindowEx(nint parent, nint after, string? className, string? title);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(nint window, out uint process);
     [DllImport("user32.dll")] public static extern nint GetShellWindow();
+    [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
 
     [DllImport("kernel32.dll", SetLastError = true)] public static extern nint GlobalAlloc(int flags, nuint size);
     [DllImport("kernel32.dll", SetLastError = true)] public static extern nint GlobalLock(nint memory);
     [DllImport("kernel32.dll")] public static extern bool GlobalUnlock(nint memory);
     [DllImport("kernel32.dll")] public static extern nuint GlobalSize(nint memory);
     [DllImport("kernel32.dll")] public static extern nint GlobalFree(nint memory);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string path, uint access, uint share, nint security, uint disposition, uint flags, nint template);
 
     [DllImport("gdi32.dll")] public static extern uint GetEnhMetaFileBits(nint metafile, uint size, byte[]? bytes);
     [DllImport("gdi32.dll")] public static extern nint SetEnhMetaFileBits(uint size, byte[] bytes);

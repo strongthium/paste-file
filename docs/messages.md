@@ -12,10 +12,18 @@ What `paste-file` can say when something doesn't go as planned, and why Paste ca
 
 | | |
 |---|---|
-| It isn't running, or it's off | look for its icon in the tray (it can be behind the arrow), and check **Paste pictures as files** in its menu |
-| What was copied is text, or has text in it | see [what it leaves alone](pasting.md#what-it-leaves-alone) |
+| It isn't running, or it's off | look for its icon in the tray (it can be behind the arrow), and check **Paste copied content as files** in its menu |
+| What was copied is marked as private | password managers do that. See [what it leaves alone](pasting.md#what-it-leaves-alone) |
+| It's the toolbar's Paste, and text or cells were copied | right-click and choose **Paste**, or press Ctrl+V |
 | The menu was already open | close it and right-click again |
 | It isn't a folder on a disk | places like **This PC** can't hold a new file |
+
+## From Windows
+
+| | |
+|---|---|
+| *You'll need to provide administrator permission to copy to this folder* | the folder only takes files from an administrator: press **Continue**. See [folders that need permission](pasting.md#folders-that-need-permission) |
+| *Access is denied* | you pasted into a protected folder from its own menu: open the folder first, and paste there. Or the folder is on another PC, which decides for itself who can write to it |
 
 ## In the window
 

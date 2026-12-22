@@ -10,7 +10,13 @@ namespace Strongthium.PasteFile;
 /// the way that Outlook offers an attachment. That is what makes Explorer's own Paste work: it asks for the file's name,
 /// then its content, and writes the file itself. Without <paramref name="file"/>, it's just what was there.
 /// </summary>
-internal sealed class ClipData(IReadOnlyList<ClipFormat> formats, ClipFile? file, Func<string> nameFile) : IDataObject
+/// <remarks>
+/// With <paramref name="saveFile"/>, which saves the content and gives the path, Explorer is offered that file to copy
+/// instead. Folders that need an administrator's permission take only this: Explorer asks for the permission when it
+/// copies a file, but with content from another program it just says that access is denied. It's one or the other,
+/// because Explorer settles on the first kind it finds and doesn't go on to the next.
+/// </remarks>
+internal sealed class ClipData(IReadOnlyList<ClipFormat> formats, ClipFile? file, Func<string> nameFile, Func<string?>? saveFile = null) : IDataObject
 {
     private const int NoFormat = unchecked((int)0x80040064), NoMedium = unchecked((int)0x80040069), NotImplemented = unchecked((int)0x80004001),
         NoAdvise = unchecked((int)0x80040003), OutOfMemory = unchecked((int)0x8007000E);
@@ -38,7 +44,7 @@ internal sealed class ClipData(IReadOnlyList<ClipFormat> formats, ClipFile? file
     {
         medium = default;
         var id = (uint)(ushort)format.cfFormat;
-        if (file is not null && id == Contents)
+        if (file is not null && saveFile is null && id == Contents)
         {
             if (format.lindex is not (0 or -1)) Marshal.ThrowExceptionForHR(NoFormat);
             var bytes = file.Bytes;
@@ -77,7 +83,8 @@ internal sealed class ClipData(IReadOnlyList<ClipFormat> formats, ClipFile? file
 
     private byte[]? Find(uint id)
     {
-        if (file is not null && id == Descriptor)
+        if (file is not null && saveFile is not null && id == ClipFormat.Files) return saveFile() is { } path ? DropFiles(path) : null;
+        if (file is not null && saveFile is null && id == Descriptor)
         {
             name = nameFile();
             NameTaken?.Invoke(name);
@@ -101,12 +108,27 @@ internal sealed class ClipData(IReadOnlyList<ClipFormat> formats, ClipFile? file
         return group;
     }
 
+    /// <summary>A DROPFILES of one file: where the names start, that they're Unicode, then the path, and an empty one to end.</summary>
+    internal static byte[] DropFiles(string path)
+    {
+        const int Header = 20, IsUnicode = 16;
+        var files = new byte[Header + (path.Length + 2) * sizeof(char)];
+        BinaryPrimitives.WriteInt32LittleEndian(files, Header);
+        BinaryPrimitives.WriteInt32LittleEndian(files.AsSpan(IsUnicode), 1);
+        Encoding.Unicode.GetBytes(path, files.AsSpan(Header));
+        return files;
+    }
+
     private IEnumerable<FORMATETC> Offered()
     {
         if (file is not null)
         {
-            yield return Format(Descriptor, TYMED.TYMED_HGLOBAL);
-            yield return Format(Contents, TYMED.TYMED_ISTREAM | TYMED.TYMED_HGLOBAL, 0);
+            if (saveFile is not null) yield return Format(ClipFormat.Files, TYMED.TYMED_HGLOBAL);
+            else
+            {
+                yield return Format(Descriptor, TYMED.TYMED_HGLOBAL);
+                yield return Format(Contents, TYMED.TYMED_ISTREAM | TYMED.TYMED_HGLOBAL, 0);
+            }
             yield return Format(DropEffect, TYMED.TYMED_HGLOBAL);
         }
         foreach (var format in formats)

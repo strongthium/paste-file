@@ -8,9 +8,10 @@
 [![Latest release](https://img.shields.io/github/v/release/strongthium/paste-file?label=release)](https://github.com/strongthium/paste-file/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-`paste-file` pastes an image from the clipboard as a file in Windows Explorer. Copy a picture in a browser, take a
-screenshot, or copy part of a photo in an editor, then right-click in a folder or on the desktop: **Paste**, which
-Windows leaves greyed out, works. The picture is saved there as a new file, with its name ready to be typed over.
+`paste-file` pastes the clipboard as a file in Windows Explorer: an image, a screenshot, cells from Excel, text. Copy
+something, then right-click in a folder or on the desktop: **Paste**, which Windows leaves greyed out, works. What you
+copied is saved there as a new file, with its name ready to be typed over. It brings back what Windows' scrap files did
+until Windows Vista, with ordinary files that any program opens.
 
 It's Explorer's own Paste, so Ctrl+V and the button on the toolbar work too, and Ctrl+Z takes it back. It runs in the
 tray on Windows 10 and 11, is one file of about 370 KB with nothing to install, and adds nothing to Explorer.
@@ -27,12 +28,17 @@ tray on Windows 10 and 11, is one file of about 370 KB with nothing to install, 
 | A plain bitmap, as Print Screen and most editors copy | `.png`, which loses nothing |
 | A drawing (an enhanced metafile) | `.emf` |
 | A sound | `.wav` |
+| Audio or video, from the few programs that copy the content itself | its own type: `.mp3`, `.flac`, `.mp4`... |
+| Cells from Excel | `.xlsb`, a workbook with their formats |
+| Cells from another spreadsheet | `.csv` |
+| Text from Word and other word processors | `.rtf`, which keeps its look |
+| Part of a web page | `.html` |
+| Any other text | `.txt` |
 
 The first is called `clip`, then `clip1`, `clip2` and so on. A name counts as taken whatever its extension, so with
 `clip.jpg` in the folder a PNG is `clip1.png`.
 
-Text is left alone, and so is a copy that has text in it, like cells of a spreadsheet, whatever pictures of itself it
-comes with. Files copied in Explorer are pasted as ever.
+Files copied in Explorer are pasted as ever. What a password manager copies is marked as private, and is left alone.
 
 Browsers put a copied picture on the clipboard as a PNG, whatever it was on the page, so a JPEG copied from a page is
 usually pasted as a PNG. To keep the original, use the browser's **Save image as…**.
@@ -42,6 +48,13 @@ usually pasted as a PNG. To keep the original, use the browser's **Save image as
 When a folder or the desktop comes to the front with a picture on the clipboard, `paste-file` puts the picture back
 as it was with a file beside it, in the way that Outlook offers an attachment, and Explorer's Paste does the rest. When
 another program comes to the front, the file is taken away again, so the picture still pastes into it as a picture.
+
+Text and cells stay as the program that copied them made them until you're about to paste: until the right button, Ctrl
+or the menu key goes down in a folder. Excel, for one, pastes its own cells best while the copy is still its own.
+
+In a folder that only an administrator can write to, like `C:\`, Explorer can't take a file from another program that
+way. There it's given a temporary file to copy instead, so Windows asks for permission as it does when you copy any
+file, and **Continue** goes on with the paste. `paste-file` itself never runs as administrator.
 
 ## Using it
 
@@ -77,8 +90,13 @@ from your address, and which program and version asked.
 ## Your data
 
 What you copy never leaves the PC and isn't kept: it's in memory while it's on the clipboard, and becomes a file only
-when you paste. Text is looked at only when it comes with a picture, to tell a picture from a copy of text. The only
-thing it saves is one value in the registry, if you tick **Start with Windows**; unticking it removes it.
+when you paste. That includes text, which is read when a folder comes to the front, unless the program that copied it
+marked it as private, as password managers do. In a folder, `paste-file` checks whether the right button, Ctrl, the menu
+key or F10 is down, while text is waiting to be pasted; it doesn't look at any other key.
+
+For a folder that needs an administrator's permission it saves a temporary copy in `%TEMP%\paste-file`, and deletes it
+once the paste is done, or after ten minutes if you didn't go on with it. The only thing it keeps is one value in the registry,
+if you tick **Start with Windows**; unticking it removes it.
 
 ## Building
 
@@ -106,7 +124,7 @@ dotnet run --project src/PasteFile -- --sample
 
 | Folder | What's in it |
 |---|---|
-| [`src/PasteFile.Core`](src/PasteFile.Core) | which of the clipboard's formats make a file, the names, the object put on the clipboard for Explorer, watching the clipboard and the window in front, finding Explorer's folder and starting the rename |
+| [`src/PasteFile.Core`](src/PasteFile.Core) | which of the clipboard's formats make a file, the names, the object put on the clipboard for Explorer, watching the clipboard and the window in front, finding Explorer's folder and starting the rename, and the temporary copy for folders that need permission |
 | [`src/PasteFile`](src/PasteFile) | the tray icon and the windows (WPF, with its Fluent theme), starting with Windows |
 | [`tests/PasteFile.Tests`](tests/PasteFile.Tests) | the formats, bitmaps made byte by byte, the names, the updater with GitHub's answers made up, and a paste into a folder by Windows' own shell, without the clipboard |
 | [`public`](public) | the latest build, made by `build.ps1` |

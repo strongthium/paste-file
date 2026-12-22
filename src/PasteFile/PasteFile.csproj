@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- paste-file: makes Paste in Explorer and on the desktop work for a copied picture, as a new file. Windows only, a
+  <!-- paste-file: makes Paste in Explorer and on the desktop work for copied content, as a new file. Windows only, a
        tray icon and a small window in WPF with Windows' own Fluent theme, so the program itself is small: everything it
        draws with is in the .NET Desktop Runtime. Published as one file for x64 PCs that runs on the .NET 10 Desktop
        Runtime installed on the PC: build.ps1 and .github/workflows/release.yml make it. -->
