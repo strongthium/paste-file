@@ -13,7 +13,7 @@
       <StackPanel>
         <CheckBox x:Name="OnBox" Content="Paste copied content as files" FontWeight="SemiBold" Click="On_Click" />
         <TextBlock Style="{StaticResource Caption}" Margin="28,2,0,14"
-                   Text="With a picture, cells or text copied, Paste works in any folder and on the desktop. The new file is called clip, then clip1, clip2 and so on, ready for you to type another name." />
+                   Text="With a picture, cells or text copied, Paste works in any folder and on the desktop, and so does dragging it there. The new file is called clip, then clip1, clip2 and so on, ready for you to type another name." />
         <CheckBox x:Name="StartBox" Content="Start with Windows" FontWeight="SemiBold" Click="Start_Click" />
         <TextBlock x:Name="StartText" Style="{StaticResource Caption}" Margin="28,2,0,0" Text="In the tray, when you sign in." />
       </StackPanel>

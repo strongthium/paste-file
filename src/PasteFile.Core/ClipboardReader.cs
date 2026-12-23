@@ -26,38 +26,46 @@ internal static class ClipboardReader
             if (names.Any(format => ClipFile.IsFiles(format.Id, format.Name)) || !names.Any(format => ClipFile.Makes(format.Id, format.Name))) return true;
 
             var hasText = names.Any(format => format.Id == ClipFormat.UnicodeText);
-            if (hasText && names.Any(format => ClipFile.IsPrivate(format.Name) || format.Name == "CanIncludeInClipboardHistory" && IsZero(format.Id))) return true;
+            if (hasText && !names.Any(format => format.Name == ClipFile.OursMark) && names.Any(format => ClipFile.IsPrivate(format.Name) || format.Name == "CanIncludeInClipboardHistory" && IsZero(format.Id))) return true;
 
-            // Excel takes seconds to make RTF of its cells, and has better.
-            var cells = names.Any(format => ClipFile.IsCells(format.Id, format.Name));
-            var bitmap = false;
-            var wanted = names.Where(format => Copies(format.Id, format.Name) && !(cells && format.Name == "Rich Text Format")).Where(format =>
-            {
-                // Windows makes each kind of bitmap from the other: the first is the one that was copied.
-                if (format.Id is not (ClipFormat.Dib or ClipFormat.DibV5)) return true;
-                var first = !bitmap;
-                bitmap = true;
-                return first;
-            }).ToList();
-
-            var read = new Dictionary<uint, ClipFormat>();
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            long total = 0;
-            // What the file may be made from, then what is only there for other programs.
-            foreach (var (id, name) in wanted.OrderBy(format => IsNeeded(format.Id, format.Name, hasText) ? 0 : 1))
-            {
-                if (hasText && clock.ElapsedMilliseconds > EnoughMilliseconds && !IsNeeded(id, name, hasText)) break;
-                if (Read(id) is not { } bytes) continue;
-                if ((total += bytes.Length) > Most) return true;
-                read[id] = new ClipFormat(id, name, bytes);
-            }
-            formats = [.. wanted.Where(format => read.ContainsKey(format.Id)).Select(format => read[format.Id])];
+            formats = ReadAll(names, Read, everything: true);
             return true;
         }
         finally
         {
             Native.CloseClipboard();
         }
+    }
+
+    /// <summary>The formats' content, in the order they were in; null if it's too much. What a file may be made from is
+    /// read first and then, for <paramref name="everything"/>, what is only there for other programs.</summary>
+    public static List<ClipFormat>? ReadAll(List<(uint Id, string Name)> names, Func<uint, byte[]?> content, bool everything)
+    {
+        var hasText = names.Any(format => format.Id == ClipFormat.UnicodeText);
+        // Excel takes seconds to make RTF of its cells, and has better.
+        var cells = names.Any(format => ClipFile.IsCells(format.Id, format.Name));
+        var bitmap = false;
+        var wanted = names.Where(format => Copies(format.Id, format.Name) && !(cells && format.Name == "Rich Text Format")).Where(format =>
+        {
+            // Windows makes each kind of bitmap from the other: the first is the one that was copied.
+            if (format.Id is not (ClipFormat.Dib or ClipFormat.DibV5)) return true;
+            var first = !bitmap;
+            bitmap = true;
+            return first;
+        }).ToList();
+
+        var read = new Dictionary<uint, ClipFormat>();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        long total = 0;
+        foreach (var (id, name) in wanted.OrderBy(format => IsNeeded(format.Id, format.Name, hasText) ? 0 : 1))
+        {
+            // Without a workbook among the cells, which ones there were still says that they are cells.
+            if (hasText && !IsNeeded(id, name, hasText) && (!everything && !ClipFile.IsCells(id, name) && !ClipFile.Makes(id, name) || clock.ElapsedMilliseconds > EnoughMilliseconds)) continue;
+            if (content(id) is not { } bytes) continue;
+            if ((total += bytes.Length) > Most) return null;
+            read[id] = new ClipFormat(id, name, bytes);
+        }
+        return [.. wanted.Where(format => read.ContainsKey(format.Id)).Select(format => read[format.Id])];
     }
 
     /// <summary>The formats worth keeping: those held in memory, and not the ones Windows makes from another, nor OLE's
@@ -75,7 +83,7 @@ internal static class ClipboardReader
 
     private static bool IsZero(uint id) => Read(id) is { } value && value.All(part => part == 0);
 
-    private static string NameOf(uint id)
+    public static string NameOf(uint id)
     {
         if (id < 0xC000) return "";
         var name = new StringBuilder(256);
@@ -92,19 +100,6 @@ internal static class ClipboardReader
             var file = new byte[size];
             return size > 0 && Native.GetEnhMetaFileBits(data, size, file) == size ? file : null;
         }
-        var length = Native.GlobalSize(data);
-        if (length == 0 || length > (nuint)Most) return null;
-        var start = Native.GlobalLock(data);
-        if (start == 0) return null;
-        try
-        {
-            var bytes = new byte[(int)length];
-            Marshal.Copy(start, bytes, 0, bytes.Length);
-            return bytes;
-        }
-        finally
-        {
-            Native.GlobalUnlock(data);
-        }
+        return Native.FromGlobal(data);
     }
 }

@@ -21,9 +21,24 @@ Pasting again makes another file. Ctrl+Z undoes a paste, as with any file.
 Right-clicking a folder and choosing **Paste** puts the file inside that folder. It isn't shown there, so there's
 nothing to rename.
 
+## Dragging
+
+A selection can be dragged instead: cells from Excel (by the edge of the selection), text from Word or a browser, a
+picture. Drop it among a folder's files, or on the desktop, and it becomes a file there, of the same kind and with the
+same names as a paste.
+
+- It's always a copy: what you dragged stays where it was, even in programs whose drags move things.
+- The new file isn't put into rename, and the program you dragged from stays in front, so you can drag the next piece.
+- It goes into the folder that's shown, also when it's dropped on a folder's icon in it.
+- The clipboard isn't touched, so after dragging cells you can still paste with their formulas in Excel.
+- The program has to let its content be dragged out, and not every one does.
+
+Dropping the file into a document again is up to the program you drop it on: some put its content there, some open it
+or attach it.
+
 ## Folders that need permission
 
-Some folders only take new files from an administrator: `C:\` itself, `C:\Windows`, `C:\Program Files`. Pasting there,
+Some folders only take new files from an administrator: `C:\` itself, `C:\Windows`, `C:\Program Files`. Pasting or dropping there,
 Windows says that you'll need to provide administrator permission, as it does when you copy any file there:
 
 1. Press **Continue**, and answer Windows' question if it asks one.
@@ -33,7 +48,7 @@ Windows says that you'll need to provide administrator permission, as it does wh
 **Skip** or **Cancel** makes no file, and the picture is still on the clipboard.
 
 `paste-file` never runs as administrator: the permission is given to Explorer, for that one copy. Explorer needs a real
-file to copy, so one is saved in `%TEMP%\paste-file` and deleted once it's copied, or after ten minutes if it isn't.
+file to copy, so one is saved in `%TEMP%\paste-file` and deleted once it's copied, or within about ten minutes if it isn't.
 
 If the folder shown takes new files but one inside it doesn't, right-clicking that one and choosing **Paste** says that
 access is denied. Open it first, and paste there.

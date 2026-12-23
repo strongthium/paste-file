@@ -13,7 +13,7 @@ copy at a time.
 
 | | |
 |---|---|
-| **Paste copied content as files** | On or off. Off, the clipboard is left exactly as other programs make it, and Paste is grey again. It's on each time the program starts |
+| **Paste copied content as files** | On or off, for dragging too. Off, the clipboard is left exactly as other programs make it, and Paste is grey again. It's on each time the program starts |
 | **Start with Windows** | Starts it in the tray, without the window, when you sign in. If the program is moved, run it once from its new place and that's the one that starts |
 | *Pasted clip1.png* | The last file pasted since the program started, with its folder. Before there's one, *Nothing pasted yet* |
 | **Show in folder** | Opens the folder with the file selected. If the file has been renamed, just the folder |

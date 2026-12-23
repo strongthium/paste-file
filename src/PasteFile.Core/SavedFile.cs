@@ -52,20 +52,31 @@ internal sealed class SavedFile
         }
     }
 
-    public void Delete() => Delete(Path.GetDirectoryName(Path.GetDirectoryName(FullPath))!);
+    /// <summary>Deletes it, now or as soon as Windows has let go of it.</summary>
+    public void Delete()
+    {
+        var folder = Path.GetDirectoryName(Path.GetDirectoryName(FullPath))!;
+        if (Delete(folder)) return;
+        Task.Run(async () =>
+        {
+            for (var tries = 0; tries < 60 && !Delete(folder); tries++) await Task.Delay(500);
+        });
+    }
 
     /// <summary>Deletes everything saved, by this run or one that didn't end as it should.</summary>
     public static void DeleteAll() => Delete(Root);
 
-    private static void Delete(string folder)
+    private static bool Delete(string folder)
     {
         try
         {
             Directory.Delete(folder, recursive: true);
+            return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // Not there, or still being read: the next start deletes it.
+            // Not there, or still being read.
+            return !Directory.Exists(folder);
         }
     }
 

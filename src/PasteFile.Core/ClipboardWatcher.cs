@@ -337,7 +337,7 @@ public sealed class ClipboardWatcher : IDisposable
         timer.Start();
     }
 
-    private static bool IsWritten(string path, long length)
+    internal static bool IsWritten(string path, long length)
     {
         try
         {

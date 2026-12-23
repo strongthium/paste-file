@@ -13,8 +13,10 @@ something, then right-click in a folder or on the desktop: **Paste**, which Wind
 copied is saved there as a new file, with its name ready to be typed over. It brings back what Windows' scrap files did
 until Windows Vista, with ordinary files that any program opens.
 
+Or drag it: a selection dragged out of a program onto a folder or the desktop becomes a file there too.
+
 It's Explorer's own Paste, so Ctrl+V and the button on the toolbar work too, and Ctrl+Z takes it back. It runs in the
-tray on Windows 10 and 11, is one file of about 370 KB with nothing to install, and adds nothing to Explorer.
+tray on Windows 10 and 11, is one file of about 390 KB with nothing to install, and adds nothing to Explorer.
 
 ![Paste File's window: on, starting with Windows, and the last file pasted](docs/window.png)
 
@@ -52,6 +54,9 @@ another program comes to the front, the file is taken away again, so the picture
 Text and cells stay as the program that copied them made them until you're about to paste: until the right button, Ctrl
 or the menu key goes down in a folder. Excel, for one, pastes its own cells best while the copy is still its own.
 
+While something other than a file is dragged over a folder, a window of `paste-file`'s that can't be seen lies over the
+folder's files and takes the drop. Nothing is added to Explorer or to the program it's dragged from.
+
 In a folder that only an administrator can write to, like `C:\`, Explorer can't take a file from another program that
 way. There it's given a temporary file to copy instead, so Windows asks for permission as it does when you copy any
 file, and **Continue** goes on with the paste. `paste-file` itself never runs as administrator.
@@ -59,7 +64,7 @@ file, and **Continue** goes on with the paste. `paste-file` itself never runs as
 ## Using it
 
 Download a zip from [Releases](../../releases/latest), or take the `.exe` straight from [`public/`](public), which
-always holds the latest build: `paste-file.exe`, about 370 KB, for Windows 10 and 11 on x64 PCs. It runs on the
+always holds the latest build: `paste-file.exe`, about 390 KB, for Windows 10 and 11 on x64 PCs. It runs on the
 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) or a later one installed on the PC, which
 Microsoft Update keeps patched. Without it, Windows offers to download it.
 
@@ -95,7 +100,7 @@ marked it as private, as password managers do. In a folder, `paste-file` checks 
 key or F10 is down, while text is waiting to be pasted; it doesn't look at any other key.
 
 For a folder that needs an administrator's permission it saves a temporary copy in `%TEMP%\paste-file`, and deletes it
-once the paste is done, or after ten minutes if you didn't go on with it. The only thing it keeps is one value in the registry,
+once the paste is done, or within about ten minutes if it wasn't used. The only thing it keeps is one value in the registry,
 if you tick **Start with Windows**; unticking it removes it.
 
 ## Building
@@ -124,7 +129,7 @@ dotnet run --project src/PasteFile -- --sample
 
 | Folder | What's in it |
 |---|---|
-| [`src/PasteFile.Core`](src/PasteFile.Core) | which of the clipboard's formats make a file, the names, the object put on the clipboard for Explorer, watching the clipboard and the window in front, finding Explorer's folder and starting the rename, and the temporary copy for folders that need permission |
+| [`src/PasteFile.Core`](src/PasteFile.Core) | which of the clipboard's formats make a file, the names, the object put on the clipboard for Explorer, watching the clipboard and the window in front, taking what's dragged, finding Explorer's folder and starting the rename, and the temporary copy for folders that need permission |
 | [`src/PasteFile`](src/PasteFile) | the tray icon and the windows (WPF, with its Fluent theme), starting with Windows |
 | [`tests/PasteFile.Tests`](tests/PasteFile.Tests) | the formats, bitmaps made byte by byte, the names, the updater with GitHub's answers made up, and a paste into a folder by Windows' own shell, without the clipboard |
 | [`public`](public) | the latest build, made by `build.ps1` |

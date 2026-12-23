@@ -52,6 +52,9 @@ public sealed class ClipFile
     /// <summary>Whether a format describes a copied part of a document: "Object Descriptor", or LibreOffice's own of it.</summary>
     public static bool IsDescription(string name) => name.Contains("Object Descriptor", StringComparison.Ordinal);
 
+    /// <summary>The format that marks a copy as put back by this program, which may have been restarted since.</summary>
+    public const string OursMark = "paste-file";
+
     /// <summary>Whether a program asks others to leave its copy alone, as password managers do.</summary>
     public static bool IsPrivate(string name) => name is "ExcludeClipboardContentFromMonitorProcessing" or "Clipboard Viewer Ignore";
 

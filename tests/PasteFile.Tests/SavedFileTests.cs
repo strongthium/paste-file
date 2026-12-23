@@ -39,6 +39,19 @@ public sealed class SavedFileTests : IDisposable
     public void AFolderThatIsntThereIsNotAMatterOfPermission() => Assert.False(SavedFile.NeedsPermission(Path.Combine(folder, "none")));
 
     [Fact]
+    public async Task ItIsDeletedOnceItsNoLongerRead()
+    {
+        var saved = SavedFile.TryCreate(ClipFile.From([Clips.Named("PNG", Clips.Png)])!, "clip.png", [folder])!;
+        using (File.Open(saved.FullPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            saved.Delete();
+            Assert.True(File.Exists(saved.FullPath));
+        }
+        for (var tries = 0; tries < 50 && File.Exists(saved.FullPath); tries++) await Task.Delay(100, TestContext.Current.CancellationToken);
+        Assert.False(File.Exists(saved.FullPath));
+    }
+
+    [Fact]
     public void ItIsSavedUnderItsNameAndDeleted()
     {
         var content = ClipFile.From([Clips.Named("PNG", Clips.Png)])!;

@@ -12,6 +12,7 @@ public sealed partial class App : Application
     public static ImageSource Icon { get; } = BitmapFrame.Create(new Uri("pack://application:,,,/paste-file;component/Assets/paste-file.png"));
 
     private ClipboardWatcher? watcher;
+    private DragWatcher? drags;
     private Forms.NotifyIcon? trayIcon;
     private Forms.ToolStripMenuItem? onItem;
     private MainWindow? mainWindow;
@@ -29,6 +30,7 @@ public sealed partial class App : Application
         {
             on = value;
             if (watcher is not null) watcher.Enabled = value;
+            if (drags is not null) drags.Enabled = value;
             if (onItem is not null) onItem.Checked = value;
             if (trayIcon is not null) trayIcon.Text = value ? "paste-file" : "paste-file (off)";
             mainWindow?.Refresh();
@@ -42,17 +44,21 @@ public sealed partial class App : Application
         else
         {
             watcher = new ClipboardWatcher();
-            watcher.Pasted += path =>
-            {
-                LastPasted = path;
-                mainWindow?.Refresh();
-            };
+            watcher.Pasted += Made;
+            drags = new DragWatcher();
+            drags.Dropped += Made;
             Autostart.Refresh();
             ShowTrayIcon();
             Program.WhenStartedAgain(() => Dispatcher.BeginInvoke(ShowMainWindow));
         }
         if (Program.ShowAbout) ShowAbout();
         else if (!Program.InTray) ShowMainWindow();
+    }
+
+    private void Made(string path)
+    {
+        LastPasted = path;
+        mainWindow?.Refresh();
     }
 
     public void ShowMainWindow()
@@ -118,6 +124,7 @@ public sealed partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        drags?.Dispose();
         watcher?.Dispose();
         trayIcon?.Dispose();
         base.OnExit(e);

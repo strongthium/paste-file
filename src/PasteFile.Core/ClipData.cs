@@ -28,7 +28,9 @@ internal sealed class ClipData(IReadOnlyList<ClipFormat> formats, ClipFile? file
         // Clipboard histories have the original already, and shouldn't list it again.
         NotForMonitors = Native.RegisterClipboardFormat("ExcludeClipboardContentFromMonitorProcessing"),
         NotForHistory = Native.RegisterClipboardFormat("CanIncludeInClipboardHistory"),
-        NotForCloud = Native.RegisterClipboardFormat("CanUploadToCloudClipboard");
+        NotForCloud = Native.RegisterClipboardFormat("CanUploadToCloudClipboard"),
+        // Says that those are this program's doing, not the wish of the program that copied.
+        Mark = Native.RegisterClipboardFormat(ClipFile.OursMark);
 
     private static readonly byte[] Zero = new byte[4], One = [1, 0, 0, 0];
 
@@ -91,7 +93,7 @@ internal sealed class ClipData(IReadOnlyList<ClipFormat> formats, ClipFile? file
             return Describe(name, DateTime.UtcNow);
         }
         if (file is not null && id == DropEffect) return One;
-        if (id == NotForMonitors || id == NotForHistory || id == NotForCloud) return Zero;
+        if (id == NotForMonitors || id == NotForHistory || id == NotForCloud || id == Mark) return Zero;
         return formats.FirstOrDefault(format => format.Id == id)?.Bytes;
     }
 
@@ -132,11 +134,12 @@ internal sealed class ClipData(IReadOnlyList<ClipFormat> formats, ClipFile? file
             yield return Format(DropEffect, TYMED.TYMED_HGLOBAL);
         }
         foreach (var format in formats)
-            if (format.Id != NotForMonitors && format.Id != NotForHistory && format.Id != NotForCloud && format.Id != DropEffect)
+            if (format.Id != NotForMonitors && format.Id != NotForHistory && format.Id != NotForCloud && format.Id != Mark && format.Id != DropEffect)
                 yield return Format(format.Id, format.Id == ClipFormat.EnhancedMetafile ? TYMED.TYMED_ENHMF : TYMED.TYMED_HGLOBAL);
         yield return Format(NotForMonitors, TYMED.TYMED_HGLOBAL);
         yield return Format(NotForHistory, TYMED.TYMED_HGLOBAL);
         yield return Format(NotForCloud, TYMED.TYMED_HGLOBAL);
+        yield return Format(Mark, TYMED.TYMED_HGLOBAL);
     }
 
     private static FORMATETC Format(uint id, TYMED medium, int index = -1) =>

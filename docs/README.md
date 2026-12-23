@@ -20,7 +20,7 @@ Every window of `paste-file`, what it pastes, and what each file is called.
 
 | | |
 |---|---|
-| [Pasting](pasting.md) | Where it works, what each kind of content becomes, the names, and what it leaves alone |
+| [Pasting](pasting.md) | Where it works, dragging, what each kind of content becomes, the names, and what it leaves alone |
 | [The window and the tray](window.md) | Turning it on and off, starting with Windows, and the last file pasted |
 
 ## Reference
